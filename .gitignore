@@ -1,0 +1,8 @@
+/.venv/
+/.demo-cache/
+__pycache__/
+/data/
+/logs/
+/.slide-build/
+/outputs/
+/results.zip

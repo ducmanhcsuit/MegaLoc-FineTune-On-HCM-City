@@ -1,0 +1,51 @@
+8.7s 1 0.00s - Debugger warning: It seems that frozen modules are being used, which may
+8.7s 2 0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off
+8.7s 3 0.00s - to python to disable frozen modules.
+8.7s 4 0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.
+9.3s 5 0.00s - Debugger warning: It seems that frozen modules are being used, which may
+9.3s 6 0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off
+9.3s 7 0.00s - to python to disable frozen modules.
+9.3s 8 0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.
+29.4s 9 Dataset: /kaggle/input/datasets/manhtruong921/hcm-streetviewdata/data_hcm
+31.2s 10 OK        [1] 124,431 dòng CSV, 124,431 ảnh; thiếu file: 0; ảnh thừa không có trong CSV: 0
+31.4s 11 OK        [1] Thư mục test: /kaggle/input/datasets/manhtruong921/hcm-streetviewdata/data_hcm/test
+31.9s 12 OK        [1] Có train_places.csv (cần để kiểm tra số lần chụp mỗi place)
+31.9s 13 CẢNH BÁO  [1] Còn thư mục raw/ với 142,177 ảnh (cell dọn dẹp chưa chạy). Không ảnh hưởng chất lượng, nhưng tốn gấp đôi dung lượng; có thể bỏ khi tạo version sau.
+403.0s 14 OK        [2] Ảnh hỏng / không mở được: 0
+403.3s 15 OK        [2] Ảnh y hệt nhau nằm ở nhiều place khác nhau: 0
+403.3s 16 OK        [2] Ảnh quá nhỏ (cạnh dài < 256 px): 0; kích thước phổ biến: 640x480
+403.5s 17 OK        [3] 14,586 place, 124,431 ảnh, trung bình 8.5 ảnh/place (GSV-Cities gốc có ~67k place; vài nghìn place trở lên là dùng được để fine-tune)
+403.5s 18 OK        [3] Place có < 4 ảnh (batch của MegaLoc cần 4 ảnh/place): 0
+403.5s 19 OK        [3] 93% place có ảnh từ ≥ 2 tháng khác nhau (đa dạng thời gian)
+403.5s 20 source
+403.5s 21 mapillary    124431
+403.5s 22 Name: ảnh theo nguồn, dtype: int64
+403.5s 23 OK        [3] Số lần chụp (sequence) mỗi place: min 2, trung vị 4
+403.5s 24 Năm chụp: {2014: 646, 2015: 714, 2017: 12, 2018: 15, 2019: 137, 2020: 2, 2023: 604, 2024: 23427, 2025: 96518, 2026: 2356}
+404.2s 25 OK        [4] Place có ảnh cách tâm > 20 m: 0 (0.0%)
+404.2s 26 OK        [4] Place có ảnh lệch hướng > 45° so với hướng trung bình: 49
+404.8s 27 OK        [4] Cặp place khác nhau, cách < 15 m, cùng hướng nhìn: 0
+405.3s 28 OK        [5] Khoảng cách nhỏ nhất từ ảnh train tới ảnh test: 219 m (nên ≥ 100 m để không rò rỉ)
+405.3s 29 OK        [5] Ảnh vừa nằm trong train vừa nằm trong test: 0
+405.5s 30 OK        [6] 3,731 query, 14,012 ảnh database (nên ≥ 300 query để Recall có ý nghĩa thống kê)
+405.5s 31 OK        [6] Query có ảnh database trong 25 m: 100.0%
+421.4s 32 Downloading: "https://github.com/gmberton/MegaLoc/zipball/main" to /root/.cache/torch/hub/main.zip
+424.0s 33 Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+424.0s 34 
+424.0s 35 Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+467.6s 36 Độ giống trong cùng place: trung vị 0.197; khác place: trung vị 0.035
+467.6s 37 OK        [7] 1.8% place có ảnh nội bộ không giống nhau hơn hai ảnh ngẫu nhiên (ước lượng tỉ lệ nhãn sai; < 10% là tốt)
+480.2s 38 1 cảnh báo, xem chi tiết ở bảng trên.
+485.4s 39 /usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\|'
+485.4s 40 cells[i][c] = re.sub('\\\\\|', '|', cell)
+485.6s 41 /usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\_'
+485.6s 42 text = re.sub(r'_', '\_', text) # Escape underscores in display text
+486.3s 43 [NbConvertApp] Converting notebook __notebook__.ipynb to notebook
+486.5s 44 [NbConvertApp] Writing 3222808 bytes to __notebook__.ipynb
+489.0s 45 [NbConvertApp] Converting notebook __notebook__.ipynb to html
+489.6s 46 [NbConvertApp] Support files will be in __results___files/
+489.6s 47 [NbConvertApp] Making directory __results___files
+489.6s 48 [NbConvertApp] Making directory __results___files
+489.6s 49 [NbConvertApp] Making directory __results___files
+489.6s 50 [NbConvertApp] Making directory __results___files
+489.6s 51 [NbConvertApp] Writing 414688 bytes to __results__.html

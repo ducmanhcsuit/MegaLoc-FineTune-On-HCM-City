@@ -1,0 +1,8 @@
+streamlit>=1.50,<2
+pydeck>=0.8,<1
+numpy>=1.26,<3
+pillow>=10,<13
+torch>=2.8,<3
+torchvision>=0.23,<1
+huggingface-hub>=0.34,<2
+safetensors>=0.4,<1

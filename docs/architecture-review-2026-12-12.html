@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Architecture review: Data_HCM_StreetView (MegaLoc trên HCM Street View)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="module">
+    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+    mermaid.initialize({ startOnLoad: true, theme: "neutral", securityLevel: "loose", flowchart: { htmlLabels: true, curve: "basis" } });
+  </script>
+  <style>
+    .seam { stroke-dasharray: 4 4; }
+    .leak { stroke: #dc2626; }
+    .deep { background: linear-gradient(135deg, #0f172a, #1e293b); }
+    .dash-seam { border-style: dashed; }
+    .schem { font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; }
+    pre.mermaid { background: transparent; }
+    td, th { vertical-align: top; }
+  </style>
+</head>
+<body class="bg-stone-50 text-slate-900 font-sans">
+<main class="max-w-6xl mx-auto px-6 py-12 space-y-14">
+
+  <!-- ===================== HEADER ===================== -->
+  <header class="space-y-4">
+    <p class="schem text-slate-500">Architecture review · 12/12/2026</p>
+    <h1 class="font-serif text-4xl tracking-tight">Data_HCM_StreetView</h1>
+    <p class="text-slate-600 max-w-3xl text-sm">
+      Phạm vi: demo (<span class="font-mono">demo_retrieval.py</span>, <span class="font-mono">streamlit_app.py</span>),
+      <span class="font-mono">scripts/</span>, <span class="font-mono">tests/</span>, các notebook v3 và
+      <span class="font-mono">.slide-build/</span>. Đây là những file sửa nhiều nhất trong 48 giờ qua (repo chưa có commit nên mình xác định theo thời gian sửa file).
+      Repo chưa có <span class="font-mono">GLOSSARY.md</span> hay <span class="font-mono">docs/adr/</span>, nên không có ADR nào bị đụng tới.
+    </p>
+    <div class="flex flex-wrap gap-5 text-xs text-slate-600 pt-2">
+      <span class="flex items-center gap-2"><span class="inline-block w-6 h-4 border-2 border-slate-500 bg-white"></span>module</span>
+      <span class="flex items-center gap-2"><svg width="34" height="8"><line x1="0" y1="4" x2="34" y2="4" stroke="#475569" stroke-width="2" class="seam"/></svg>seam</span>
+      <span class="flex items-center gap-2"><svg width="34" height="10"><line x1="0" y1="5" x2="28" y2="5" stroke="#dc2626" stroke-width="2"/><polygon points="28,1 34,5 28,9" fill="#dc2626"/></svg>rò rỉ / sai lệch</span>
+      <span class="flex items-center gap-2"><span class="inline-block w-6 h-4 deep border-4 border-slate-900"></span>deep module</span>
+    </div>
+    <nav class="flex flex-wrap gap-2 pt-2 text-sm">
+      <a href="#c1" class="px-3 py-1 rounded-full bg-white border border-slate-200 hover:border-emerald-500">1 · VPR scoring</a>
+      <a href="#c2" class="px-3 py-1 rounded-full bg-white border border-slate-200 hover:border-emerald-500">2 · Split (manifest)</a>
+      <a href="#c3" class="px-3 py-1 rounded-full bg-white border border-slate-200 hover:border-emerald-500">3 · MegaLoc encoder</a>
+      <a href="#c4" class="px-3 py-1 rounded-full bg-white border border-slate-200 hover:border-emerald-500">4 · Huấn luyện/dựng dataset v3</a>
+      <a href="#c5" class="px-3 py-1 rounded-full bg-white border border-slate-200 hover:border-emerald-500">5 · Số liệu trên slide</a>
+      <a href="#top" class="px-3 py-1 rounded-full bg-emerald-700 text-white">Top recommendation</a>
+    </nav>
+  </header>
+
+  <section id="candidates" class="space-y-14">
+
+  <!-- ===================== CANDIDATE 1 ===================== -->
+  <article id="c1" class="rounded-2xl border border-slate-200 bg-white shadow-sm p-7 space-y-6">
+    <div class="flex flex-wrap items-center gap-3">
+      <span class="schem text-slate-400">01</span>
+      <h2 class="font-serif text-2xl">Một định nghĩa Recall@K: deepen module VPR scoring</h2>
+      <span class="ml-auto px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Strong</span>
+      <span class="px-2.5 py-0.5 rounded-full text-xs bg-slate-100 text-slate-700 font-mono">in-process</span>
+    </div>
+
+    <ul class="font-mono text-sm text-slate-700 grid md:grid-cols-2 gap-x-6 gap-y-0.5">
+      <li>scripts/evaluate_vpr.py <span class="text-slate-400">· evaluate, summarize</span></li>
+      <li>.slide-build/v2-update/eval_v2.py <span class="text-slate-400">· metrics, paired_ci</span></li>
+      <li>.slide-build/eval_ft_v2_on_pilot.py</li>
+      <li>notebooks/04_finetuning/kaggle_megaloc_fine_tune*/… <span class="text-slate-400">· evaluate_model, recall_at_k, add_xy</span></li>
+      <li>notebooks/04_finetuning/MegaLoc_Vietnam_FineTune_V0_to_V3.ipynb <span class="text-slate-400">· retrieval_metrics, paired_ci</span></li>
+      <li>notebooks/03_hcm_evaluation/megaloc-baseline.ipynb <span class="text-slate-400">· score_pilot</span></li>
+    </ul>
+
+    <div class="grid md:grid-cols-2 gap-5">
+      <div class="rounded-lg border border-slate-200 p-4">
+        <p class="schem text-red-600 mb-2">Before: 7 bản Recall@K, không bản nào giống bản nào</p>
+        <pre class="mermaid">
+flowchart LR
+  EV["evaluate_vpr.py<br/>40 test EV"]:::mod
+  E2["eval_v2.py metrics"]:::mod
+  EP["eval_ft_v2_on_pilot.py"]:::mod
+  NB["notebook v3<br/>evaluate_model"]:::mod
+  V0["V0_to_V3<br/>retrieval_metrics"]:::mod
+  BL["baseline<br/>score_pilot"]:::mod
+  NB -- "chọn checkpoint" --> CK(["best.pt"])
+  E2 -- "báo cáo" --> SL(["slide / báo cáo"])
+  EP -- "gõ tay" --> SL
+  V0 --> SL
+  BL --> SL
+  CK -.-> E2
+  classDef mod fill:#fff,stroke:#64748b;
+  linkStyle 0,1,2 stroke:#dc2626,stroke-width:2px;
+        </pre>
+      </div>
+      <div class="rounded-lg border border-slate-200 p-4">
+        <p class="schem text-emerald-700 mb-2">After: một interface, mọi caller đi qua seam đó</p>
+        <pre class="mermaid">
+flowchart LR
+  CLI["CLI<br/>đọc NPZ"]:::thin --> S
+  E2["eval_v2.py"]:::thin --> S
+  NB["notebook v3"]:::thin --> S
+  DM["tests / demo"]:::thin --> S
+  S["VPR scoring<br/>score(queries, database, q_desc, db_desc)<br/>→ per-query, summary, paired CI<br/><i>positive = UTM ≤ 25 m · loại cùng sequence</i>"]:::deep
+  classDef deep fill:#0f172a,color:#f8fafc,stroke:#0f172a,stroke-width:4px;
+  classDef thin fill:#fff,stroke:#94a3b8,stroke-dasharray:4 4;
+        </pre>
+      </div>
+    </div>
+
+    <!-- disagreement matrix -->
+    <div class="overflow-x-auto">
+      <p class="schem text-slate-500 mb-2">Các bản đang khác nhau ở đâu</p>
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="text-left text-slate-500 border-b border-slate-200">
+            <th class="py-1.5 pr-3 font-medium">Bản</th>
+            <th class="py-1.5 pr-3 font-medium">Loại cùng sequence</th>
+            <th class="py-1.5 pr-3 font-medium">Khoảng cách</th>
+            <th class="py-1.5 pr-3 font-medium">Đơn vị</th>
+            <th class="py-1.5 font-medium">Ghi chú</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <tr><td class="py-1.5 pr-3 font-mono">evaluate_vpr.py</td><td class="text-emerald-700">có</td><td>UTM</td><td>%</td><td>bán kính 10/25/50 m, có coverage và loại lỗi</td></tr>
+          <tr><td class="py-1.5 pr-3 font-mono">eval_ft_v2_on_pilot.py</td><td class="text-emerald-700">có (rank_matches)</td><td>UTM</td><td>số đếm</td><td>tính <span class="font-mono">positive_available</span> nhưng không dùng</td></tr>
+          <tr><td class="py-1.5 pr-3 font-mono">eval_v2.py</td><td class="text-red-600">không</td><td>UTM</td><td>tỉ lệ</td><td>CI = b−a, n=10000, seed 0</td></tr>
+          <tr class="bg-red-50/50"><td class="py-1.5 pr-3 font-mono">notebook v3 evaluate_model</td><td class="text-red-600">không</td><td class="text-red-600">xấp xỉ phẳng, gốc = median của train</td><td>tỉ lệ</td><td><b>chọn checkpoint</b> bằng <span class="font-mono">"R@1_25m"</span> (chuỗi gõ cứng)</td></tr>
+          <tr><td class="py-1.5 pr-3 font-mono">V0_to_V3 retrieval_metrics</td><td class="text-red-600">không</td><td>—</td><td>%</td><td>bán kính 10/15/25/50 m; CI = a−b, n=2000, seed 42, ×100</td></tr>
+          <tr><td class="py-1.5 pr-3 font-mono">baseline score_pilot</td><td class="text-red-600">không</td><td>UTM</td><td>%</td><td>FAISS L2, 25 m gõ cứng</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid md:grid-cols-3 gap-6 text-sm">
+      <div><p class="schem text-slate-500 mb-1">Problem</p><p>Recall@K được định nghĩa lại ở 7 chỗ. Các bản khác nhau ở việc có bỏ ảnh cùng sequence không, cách tính khoảng cách, đơn vị và dấu của CI. Vì vậy checkpoint được chọn theo một metric nhưng kết quả lại báo cáo theo metric khác.</p></div>
+      <div><p class="schem text-slate-500 mb-1">Solution</p><p>Biến <span class="font-mono">evaluate_vpr</span> thành module import được. Interface nhận manifest và ma trận descriptor đã có sẵn trong bộ nhớ, trả về per-query, summary và paired CI. Lệnh CLI chỉ còn là một adapter đọc NPZ.</p></div>
+      <div><p class="schem text-slate-500 mb-1">Wins</p>
+        <ul class="list-disc pl-4 space-y-0.5">
+          <li>locality: định nghĩa positive nằm ở một chỗ</li>
+          <li>leverage: 40 test EV phủ mọi caller</li>
+          <li>Xóa 6 bản Recall viết tay</li>
+          <li>Metric chọn checkpoint = metric báo cáo</li>
+        </ul>
+      </div>
+    </div>
+    <div class="rounded-md bg-amber-50 border border-amber-200 px-4 py-2 text-sm text-amber-900">
+      Ràng buộc: notebook chạy trên Kaggle, không có repo. Module phải được đưa lên dưới dạng Kaggle utility script hoặc dataset, hoặc generator chép nguyên file vào một cell.
+    </div>
+  </article>
+
+  <!-- ===================== CANDIDATE 2 ===================== -->
+  <article id="c2" class="rounded-2xl border border-slate-200 bg-white shadow-sm p-7 space-y-6">
+    <div class="flex flex-wrap items-center gap-3">
+      <span class="schem text-slate-400">02</span>
+      <h2 class="font-serif text-2xl">Split module: một bộ đọc manifest, dataset root truyền tường minh</h2>
+      <span class="ml-auto px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Strong</span>
+      <span class="px-2.5 py-0.5 rounded-full text-xs bg-slate-100 text-slate-700 font-mono">local-substitutable</span>
+    </div>
+
+    <ul class="font-mono text-sm text-slate-700 grid md:grid-cols-2 gap-x-6 gap-y-0.5">
+      <li>demo_retrieval.py <span class="text-slate-400">· DATASET, read_manifest, SceneImage</span></li>
+      <li>scripts/evaluate_vpr.py <span class="text-slate-400">· read_manifest, Manifest</span></li>
+      <li>scripts/prepare_pilot_experiments.py <span class="text-slate-400">· read_csv, distance, PILOT</span></li>
+      <li>.slide-build/v2-update/eval_v2.py <span class="text-slate-400">· rows</span></li>
+      <li>outputs/pilot_run/encode_megaloc.py</li>
+      <li>tests/test_model_integration.py <span class="text-slate-400">· MD-03, MD-06</span></li>
+      <li>notebooks (fine-tune) <span class="text-slate-400">· load_official_split, pick_col, resolve_path</span></li>
+      <li>notebooks/03_hcm_evaluation <span class="text-slate-400">· read_pilot_csv, load_pilot_split</span></li>
+    </ul>
+
+    <div class="grid md:grid-cols-2 gap-5">
+      <!-- BEFORE: cross-section -->
+      <div class="rounded-lg border border-slate-200 p-4">
+        <p class="schem text-red-600 mb-3">Before: 5 bộ đọc cùng một định dạng CSV</p>
+        <div class="relative space-y-1.5" style="min-height:300px">
+          <div class="h-10 border-l-4 border-red-500 bg-red-50 px-3 flex items-center text-xs"><span class="font-mono">DATASET = v2 nếu có test_database.csv, không thì v1</span><span class="ml-auto schem text-red-600">lúc import</span></div>
+          <div class="h-9 border-l-4 border-slate-300 bg-slate-50 px-3 flex items-center text-xs"><span class="font-mono">demo.read_manifest(split, role)</span><span class="ml-auto text-slate-400">→ DATASET (v2)</span></div>
+          <div class="h-9 border-l-4 border-slate-300 bg-slate-50 px-3 flex items-center text-xs"><span class="font-mono">evaluate_vpr.read_manifest(path)</span><span class="ml-auto text-slate-400">ID trùng, heading</span></div>
+          <div class="h-9 border-l-4 border-slate-300 bg-slate-50 px-3 flex items-center text-xs"><span class="font-mono">prepare_pilot.read_csv</span><span class="ml-auto text-slate-400">dict thô, PILOT (v1)</span></div>
+          <div class="h-9 border-l-4 border-slate-300 bg-slate-50 px-3 flex items-center text-xs"><span class="font-mono">eval_v2.rows</span><span class="ml-auto text-slate-400">không kiểm tra gì</span></div>
+          <div class="h-9 border-l-4 border-slate-300 bg-slate-50 px-3 flex items-center text-xs"><span class="font-mono">load_official_split</span><span class="ml-auto text-slate-400">bỏ qua utm_e/utm_n</span></div>
+          <div class="mt-3 rounded-md border border-red-300 bg-white p-3 text-xs text-red-700">
+            <b>TC-MD-06:</b> mã hóa ảnh qua <span class="font-mono">dr.read_manifest</span> (đang trỏ v2: 1000 query) nhưng chấm điểm bằng <span class="font-mono">ev.read_manifest(PILOT)</span> (v1: 22 query). <b>TC-MD-03</b> tra ID của v2 trong NPZ của v1.
+          </div>
+        </div>
+      </div>
+      <!-- AFTER -->
+      <div class="rounded-lg border border-slate-200 p-4">
+        <p class="schem text-emerald-700 mb-3">After: root đi vào, Split đi ra</p>
+        <div class="relative" style="min-height:300px">
+          <div class="flex gap-2 mb-3 text-xs">
+            <div class="flex-1 border border-dashed border-slate-400 rounded px-2 py-1.5 text-center">app<br/><span class="text-slate-500">chọn v1 / v2</span></div>
+            <div class="flex-1 border border-dashed border-slate-400 rounded px-2 py-1.5 text-center">evaluate CLI</div>
+            <div class="flex-1 border border-dashed border-slate-400 rounded px-2 py-1.5 text-center">tests<br/><span class="text-slate-500">tmp_path</span></div>
+            <div class="flex-1 border border-dashed border-slate-400 rounded px-2 py-1.5 text-center">notebook</div>
+          </div>
+          <svg width="100%" height="26" viewBox="0 0 400 26" preserveAspectRatio="none"><line x1="0" y1="13" x2="400" y2="13" stroke="#475569" stroke-width="2" class="seam"/></svg>
+          <div class="deep border-4 border-slate-900 rounded-lg text-slate-100 p-4 space-y-2">
+            <p class="schem text-emerald-300">Split module</p>
+            <p class="font-mono text-sm">load_split(root, "val") → Split(queries, database)</p>
+            <div class="grid grid-cols-2 gap-1.5 text-[11px] text-slate-400 pt-1">
+              <span class="border border-slate-700 rounded px-1.5 py-0.5">cột bắt buộc</span>
+              <span class="border border-slate-700 rounded px-1.5 py-0.5">ID trùng, ID là số</span>
+              <span class="border border-slate-700 rounded px-1.5 py-0.5">tọa độ hữu hạn</span>
+              <span class="border border-slate-700 rounded px-1.5 py-0.5">ảnh nằm trong root</span>
+              <span class="border border-slate-700 rounded px-1.5 py-0.5">heading, route_block</span>
+              <span class="border border-slate-700 rounded px-1.5 py-0.5">dạng list + dạng mảng</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid md:grid-cols-3 gap-6 text-sm">
+      <div><p class="schem text-slate-500 mb-1">Problem</p><p>Cùng một định dạng manifest nhưng có 5 bộ đọc, mỗi bộ kiểm tra một kiểu. Bộ dữ liệu đang dùng lại được chọn ngầm lúc import. Hiện <span class="font-mono">DATASET</span> đang trỏ v2, trong khi README, <span class="font-mono">conftest.PILOT</span> và NPZ đã lưu vẫn là v1. Vì vậy MD-03 và MD-06 lệch nhau mà không báo lỗi khi chạy <span class="font-mono">--run-model</span>. Mình mới đọc code, chưa chạy lại các test này.</p></div>
+      <div><p class="schem text-slate-500 mb-1">Solution</p><p>Tạo một Split module có root truyền vào và một bộ luật kiểm tra dùng chung. Caller tự quyết định dùng v1 hay v2. Không còn biến toàn cục được tính lúc import.</p></div>
+      <div><p class="schem text-slate-500 mb-1">Wins</p>
+        <ul class="list-disc pl-4 space-y-0.5">
+          <li>Test truyền root, không monkeypatch</li>
+          <li>locality: luật kiểm tra ở một chỗ</li>
+          <li>v1/v2 không còn ngầm định</li>
+          <li>Cấp input cho VPR scoring (#1)</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <!-- ===================== CANDIDATE 3 ===================== -->
+  <article id="c3" class="rounded-2xl border border-slate-200 bg-white shadow-sm p-7 space-y-6">
+    <div class="flex flex-wrap items-center gap-3">
+      <span class="schem text-slate-400">03</span>
+      <h2 class="font-serif text-2xl">MegaLoc encoder module đặt sau một seam thật</h2>
+      <span class="ml-auto px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Worth exploring</span>
+      <span class="px-2.5 py-0.5 rounded-full text-xs bg-slate-100 text-slate-700 font-mono">ports &amp; adapters</span>
+    </div>
+
+    <ul class="font-mono text-sm text-slate-700 grid md:grid-cols-2 gap-x-6 gap-y-0.5">
+      <li>demo_retrieval.py <span class="text-slate-400">· checkpoint_input, checkpoint_file, model_class, load_model, encode_images, encode_gallery</span></li>
+      <li>streamlit_app.py <span class="text-slate-400">· model_runtime, gallery_index, nhãn đoán từ đường dẫn</span></li>
+      <li>tests/test_streamlit_app.py <span class="text-slate-400">· FakeBackend + monkeypatch 5 tên</span></li>
+      <li>outputs/pilot_run/encode_megaloc.py · .slide-build/v2-update/eval_v2.py <span class="text-slate-400">· encode</span></li>
+      <li>notebooks <span class="text-slate-400">· torch.hub.load + preprocess riêng (≥6 bản)</span></li>
+    </ul>
+
+    <div class="grid md:grid-cols-2 gap-5">
+      <!-- mass diagram BEFORE -->
+      <div class="rounded-lg border border-slate-200 p-4">
+        <p class="schem text-red-600 mb-3">Before: interface gần rộng bằng implementation</p>
+        <div class="flex items-end gap-6 justify-center" style="height:290px">
+          <div class="flex flex-col items-center gap-1">
+            <div class="w-44 border-2 border-red-400 bg-red-50 rounded p-2 text-[11px] font-mono leading-tight space-y-0.5" style="height:230px">
+              <div>checkpoint_input()</div>
+              <div>checkpoint_file(path)</div>
+              <div>load_model(ckpt) → 4-tuple</div>
+              <div class="text-red-700">runtime[2].type, runtime[3]</div>
+              <div>encode_images(runtime, src)</div>
+              <div>encode_gallery(runtime, ckpt, ver, paths)</div>
+              <div>CACHE, OUTPUTS (global)</div>
+              <div class="text-red-700">"fine-tune-v19" in path</div>
+              <div>checkpoint_version = mtime</div>
+            </div>
+            <span class="schem text-slate-500">interface</span>
+          </div>
+          <div class="flex flex-col items-center gap-1">
+            <div class="w-24 border-2 border-slate-400 bg-slate-100 rounded" style="height:260px"></div>
+            <span class="schem text-slate-500">implementation</span>
+          </div>
+        </div>
+      </div>
+      <!-- mass diagram AFTER -->
+      <div class="rounded-lg border border-slate-200 p-4">
+        <p class="schem text-emerald-700 mb-3">After: interface nhỏ, có hai adapter</p>
+        <div class="flex items-end gap-6 justify-center" style="height:290px">
+          <div class="flex flex-col items-center gap-1">
+            <div class="w-44 border-2 border-emerald-600 bg-emerald-50 rounded p-2 text-[11px] font-mono leading-tight space-y-0.5" style="height:72px">
+              <div>open(choice) → Encoder</div>
+              <div>.encode(sources)</div>
+              <div>.index(gallery_paths)</div>
+              <div>.label · .device · .epoch</div>
+            </div>
+            <span class="schem text-slate-500">interface</span>
+          </div>
+          <div class="flex flex-col items-center gap-1">
+            <div class="w-36 deep border-4 border-slate-900 rounded p-2 text-[10px] text-slate-400 leading-tight space-y-1" style="height:260px">
+              <div class="border border-slate-700 rounded px-1">chọn checkpoint v19 → v2 → zip</div>
+              <div class="border border-slate-700 rounded px-1">giải nén zip, cache</div>
+              <div class="border border-slate-700 rounded px-1">SHA-256 mã MegaLoc</div>
+              <div class="border border-slate-700 rounded px-1">HF weights</div>
+              <div class="border border-slate-700 rounded px-1">preprocess 322 bicubic</div>
+              <div class="border border-slate-700 rounded px-1">batch + L2 normalize</div>
+              <div class="border border-slate-700 rounded px-1">cache chỉ mục gallery</div>
+            </div>
+            <span class="schem text-slate-500">implementation</span>
+          </div>
+          <div class="flex flex-col gap-2 text-[11px] self-center">
+            <span class="border border-dashed border-slate-400 rounded px-2 py-1">MegaLoc thật</span>
+            <span class="border border-dashed border-slate-400 rounded px-2 py-1">fake trong UI test</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid md:grid-cols-3 gap-6 text-sm">
+      <div><p class="schem text-slate-500 mb-1">Problem</p><p>Caller phải biết về tuple runtime 4 phần tử, các biến toàn cục cache và quy ước đặt tên thư mục checkpoint (app đoán nhãn từ chuỗi đường dẫn). UI test phải monkeypatch 5 thuộc tính của module. Notebook có encoder riêng, và preprocessing lại khác nhau: resize bilinear sau Normalize, không L2-normalize.</p></div>
+      <div><p class="schem text-slate-500 mb-1">Solution</p><p>Tạo một Encoder module: <span class="font-mono">open(choice)</span> trả về một đối tượng có encode, index và mô tả. Việc tìm checkpoint, giải nén, kiểm tra SHA, cache và preprocessing nằm bên trong. App nhận encoder qua seam này.</p></div>
+      <div><p class="schem text-slate-500 mb-1">Wins</p>
+        <ul class="list-disc pl-4 space-y-0.5">
+          <li>Hai adapter: seam thật, không giả định</li>
+          <li>UI test truyền fake, không monkeypatch</li>
+          <li>locality: preprocessing một nơi</li>
+          <li>App hết đoán nhãn từ đường dẫn</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <!-- ===================== CANDIDATE 4 ===================== -->
+  <article id="c4" class="rounded-2xl border border-slate-200 bg-white shadow-sm p-7 space-y-6">
+    <div class="flex flex-wrap items-center gap-3">
+      <span class="schem text-slate-400">04</span>
+      <h2 class="font-serif text-2xl">Huấn luyện / dựng dataset v3: viết thành code Python thay vì vá chữ trong notebook</h2>
+      <span class="ml-auto px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Worth exploring</span>
+      <span class="px-2.5 py-0.5 rounded-full text-xs bg-slate-100 text-slate-700 font-mono">in-process</span>
+    </div>
+
+    <ul class="font-mono text-sm text-slate-700 grid md:grid-cols-2 gap-x-6 gap-y-0.5">
+      <li>.slide-build/v3-train/make_train_v3.py <span class="text-slate-400">· rep(cell, old, new)</span></li>
+      <li>.slide-build/v3-train/make_build_v3.py</li>
+      <li>.slide-build/v3-train/smoke_train_v3.py · smoke_build_v3.py</li>
+      <li>notebooks/04_finetuning/kaggle_megaloc_fine_tune_v3/** <span class="text-slate-400">(6 bản)</span></li>
+      <li>notebooks/01_dataset_building/mapillary/kaggle_hcm_vpr_dataset_v3/** <span class="text-slate-400">(4 bản)</span></li>
+      <li>megaloc-fine-tune-v3.ipynb ≡ MegaLoc_Vietnam_FineTune_V0_to_V3.ipynb <span class="text-slate-400">(code trùng 100%)</span></li>
+    </ul>
+
+    <div class="grid md:grid-cols-2 gap-5">
+      <div class="rounded-lg border border-slate-200 p-4">
+        <p class="schem text-red-600 mb-2">Before: vá chuỗi chồng lên vá chuỗi</p>
+        <pre class="mermaid">
+flowchart TB
+  B["megaloc-fine-tune.ipynb<br/>(notebook gốc)"]:::mod -->|"rep() × N<br/>assert count"| G["make_train_v3.py"]:::mod
+  G --> R["megaloc-ft-v3.ipynb"]:::mod
+  R -->|"RUN_NAME"| V["b2 · b2-night · b4<br/>b4-nodistill · agg"]:::mod
+  R -->|"vá thêm chuỗi<br/>+ exec từng cell"| S["smoke_train_v3.py"]:::mod
+  S -.->|"sys.path scratchpad cũ"| X(["venv tạm"])
+  classDef mod fill:#fff,stroke:#64748b;
+  linkStyle 0,3,4 stroke:#dc2626,stroke-width:2px;
+        </pre>
+      </div>
+      <div class="rounded-lg border border-slate-200 p-4">
+        <p class="schem text-emerald-700 mb-2">After: notebook mỏng, logic nằm trong module</p>
+        <pre class="mermaid">
+flowchart TB
+  T["Huấn luyện v3 module<br/>train(config) · SWEEP<br/><i>NightAug, train_forward, lr_factor</i>"]:::deep
+  N["notebook Kaggle<br/>import + RUN_NAME"]:::thin --> T
+  K["smoke test<br/>config nhỏ, ảnh giả"]:::thin --> T
+  T --> SC["VPR scoring (#1)"]:::mod
+  classDef deep fill:#0f172a,color:#f8fafc,stroke:#0f172a,stroke-width:4px;
+  classDef thin fill:#fff,stroke:#94a3b8,stroke-dasharray:4 4;
+  classDef mod fill:#fff,stroke:#64748b;
+        </pre>
+      </div>
+    </div>
+
+    <div class="grid md:grid-cols-3 gap-6 text-sm">
+      <div><p class="schem text-slate-500 mb-1">Problem</p><p>Logic v3 chỉ tồn tại dưới dạng các lệnh vá chuỗi đặt lên notebook gốc. Smoke test lại vá thêm rồi <span class="font-mono">exec</span> từng cell. Vì không có interface nào để test, chỉ cần sửa notebook gốc là các assert của <span class="font-mono">rep</span> hỏng.</p></div>
+      <div><p class="schem text-slate-500 mb-1">Solution</p><p>Đưa phần huấn luyện và dựng dataset vào một module Python mà notebook import. Mỗi notebook biến thể chỉ chọn <span class="font-mono">RUN_NAME</span>. Smoke test gọi thẳng interface với config nhỏ.</p></div>
+      <div><p class="schem text-slate-500 mb-1">Wins</p>
+        <ul class="list-disc pl-4 space-y-0.5">
+          <li>Test qua interface, không exec cell</li>
+          <li>Xóa 2 generator vá chuỗi</li>
+          <li>10 notebook → 1 module + config</li>
+        </ul>
+      </div>
+    </div>
+    <div class="rounded-md bg-amber-50 border border-amber-200 px-4 py-2 text-sm text-amber-900">
+      Ràng buộc: Kaggle cần một cách nạp module (dataset hoặc utility script). Ứng viên này chỉ đáng làm nếu còn chạy thêm sweep; nếu v3 là lần chạy cuối thì YAGNI.
+    </div>
+  </article>
+
+  <!-- ===================== CANDIDATE 5 ===================== -->
+  <article id="c5" class="rounded-2xl border border-slate-200 bg-white shadow-sm p-7 space-y-6">
+    <div class="flex flex-wrap items-center gap-3">
+      <span class="schem text-slate-400">05</span>
+      <h2 class="font-serif text-2xl">Số liệu trên slide đọc từ kết quả, không gõ tay</h2>
+      <span class="ml-auto px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-700">Speculative</span>
+      <span class="px-2.5 py-0.5 rounded-full text-xs bg-slate-100 text-slate-700 font-mono">in-process</span>
+    </div>
+    <ul class="font-mono text-sm text-slate-700 grid md:grid-cols-2 gap-x-6 gap-y-0.5">
+      <li>.slide-build/domain-adaptation/build_deck.py <span class="text-slate-400">· dòng 394–452</span></li>
+      <li>.slide-build/v2-update/deckhelpers.py <span class="text-slate-400">· 14 helper trùng với build_deck</span></li>
+      <li>.slide-build/v2-update/build_v2.py <span class="text-slate-400">· đọc results.json (đã đúng)</span></li>
+    </ul>
+    <div class="grid md:grid-cols-2 gap-5">
+      <div class="rounded-lg border border-slate-200 p-4 flex items-center justify-center gap-3 text-xs" style="min-height:150px">
+        <span class="border border-slate-400 rounded px-2 py-1">eval_ft_v2_on_pilot</span>
+        <svg width="60" height="14"><line x1="0" y1="7" x2="52" y2="7" stroke="#dc2626" stroke-width="2"/><polygon points="52,2 60,7 52,12" fill="#dc2626"/></svg>
+        <span class="text-red-700 italic">người gõ "26/28", "44/45"</span>
+        <svg width="60" height="14"><line x1="0" y1="7" x2="52" y2="7" stroke="#dc2626" stroke-width="2"/><polygon points="52,2 60,7 52,12" fill="#dc2626"/></svg>
+        <span class="border border-slate-400 rounded px-2 py-1">build_deck.py</span>
+      </div>
+      <div class="rounded-lg border border-slate-200 p-4 flex items-center justify-center gap-3 text-xs" style="min-height:150px">
+        <span class="deep text-slate-100 rounded px-2 py-1 border-4 border-slate-900">VPR scoring (#1)</span>
+        <svg width="60" height="14"><line x1="0" y1="7" x2="52" y2="7" stroke="#475569" stroke-width="2"/><polygon points="52,2 60,7 52,12" fill="#475569"/></svg>
+        <span class="border border-slate-400 rounded px-2 py-1">summary.json</span>
+        <svg width="60" height="14"><line x1="0" y1="7" x2="52" y2="7" stroke="#475569" stroke-width="2"/><polygon points="52,2 60,7 52,12" fill="#475569"/></svg>
+        <span class="border border-slate-400 rounded px-2 py-1">deck</span>
+      </div>
+    </div>
+    <div class="grid md:grid-cols-3 gap-6 text-sm">
+      <div><p class="schem text-slate-500 mb-1">Problem</p><p>Số liệu trong deck domain-adaptation được gõ tay từ output của script. Các helper dựng slide bị chép thành hai bản.</p></div>
+      <div><p class="schem text-slate-500 mb-1">Solution</p><p>Deck đọc <span class="font-mono">summary.json</span> do VPR scoring sinh ra, giống cách <span class="font-mono">build_v2.py</span> đang làm. Các helper gộp vào một module.</p></div>
+      <div><p class="schem text-slate-500 mb-1">Wins</p>
+        <ul class="list-disc pl-4 space-y-0.5"><li>Slide khớp lần chạy cuối</li><li>Xóa một bộ helper trùng</li></ul>
+      </div>
+    </div>
+  </article>
+
+  </section>
+
+  <!-- ===================== TOP RECOMMENDATION ===================== -->
+  <section id="top" class="rounded-2xl deep text-slate-100 p-8 space-y-3 border-4 border-slate-900">
+    <p class="schem text-emerald-300">Top recommendation</p>
+    <h2 class="font-serif text-3xl"><a href="#c1" class="underline decoration-emerald-400 underline-offset-4">01 · Một định nghĩa Recall@K</a></h2>
+    <p class="max-w-3xl text-slate-300">
+      Recall@1 ở 25 m là con số cả dự án được chấm điểm. Hiện checkpoint được chọn theo một định nghĩa của metric này và kết quả lại được báo cáo theo một định nghĩa khác.
+      <span class="font-mono">evaluate_vpr.py</span> đã là module sâu nhất repo và có 40 test, nên phần lớn việc là xóa các bản chép và cho các caller gọi vào nó.
+      Làm kèm <a href="#c2" class="underline decoration-emerald-400">#2 Split module</a> vì nó cấp input cho #1, đồng thời sửa luôn lỗi v1/v2 trong MD-03 và MD-06.
+    </p>
+  </section>
+
+</main>
+</body>
+</html>

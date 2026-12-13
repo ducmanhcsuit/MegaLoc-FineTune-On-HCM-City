@@ -1,0 +1,20 @@
+{
+  "id": "manhtruong921/hcm-vpr-dataset-v3-s0",
+  "title": "HCM VPR Dataset v3 s0",
+  "code_file": "hcm-vpr-dataset-v3-s0.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": false,
+  "enable_gpu": false,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "keywords": [],
+  "dataset_sources": [
+    "manhtruong921/hcm-vpr-dts"
+  ],
+  "kernel_sources": [],
+  "competition_sources": [],
+  "model_sources": [],
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "machine_shape": "None"
+}

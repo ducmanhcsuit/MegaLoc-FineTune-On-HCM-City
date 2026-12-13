@@ -1,0 +1,25 @@
+{
+  "id": "manhtruong921/megaloc-fine-tune",
+  "id_no": 149839161,
+  "title": "MegaLoc fine-tune",
+  "code_file": "megaloc-fine-tune.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": false,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "keywords": [
+    "gpu"
+  ],
+  "dataset_sources": [
+    "manhtruong921/hcm-vpr-dts"
+  ],
+  "kernel_sources": [
+    "manhtruong921/megaloc-fine-tune"
+  ],
+  "competition_sources": [],
+  "model_sources": [],
+  "docker_image": "gcr.io/kaggle-private-byod/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf",
+  "machine_shape": "NvidiaTeslaT4"
+}

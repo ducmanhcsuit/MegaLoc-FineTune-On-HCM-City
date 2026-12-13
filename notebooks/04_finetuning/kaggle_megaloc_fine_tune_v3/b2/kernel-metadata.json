@@ -1,0 +1,26 @@
+{
+  "id": "manhtruong921/megaloc-ft-v3-b2",
+  "title": "MegaLoc FT v3 b2",
+  "code_file": "megaloc-ft-v3-b2.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": false,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "keywords": [
+    "gpu"
+  ],
+  "dataset_sources": [
+    "manhtruong921/hcm-vpr-dts"
+  ],
+  "kernel_sources": [
+    "manhtruong921/hcm-vpr-dataset-v3-s0",
+    "manhtruong921/hcm-vpr-dataset-v3-s1",
+    "manhtruong921/hcm-vpr-dataset-v3-s2"
+  ],
+  "competition_sources": [],
+  "model_sources": [],
+  "docker_image": "gcr.io/kaggle-private-byod/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf",
+  "machine_shape": "NvidiaTeslaT4"
+}
