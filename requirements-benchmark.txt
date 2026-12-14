@@ -1,0 +1,10 @@
+# Thêm vào môi trường demo để chạy benchmark AnyLoc / CliqueMining / MegaLoc trên HCM-VPR.
+# Cài: uv pip install --python .venv\Scripts\python.exe -r requirements-benchmark.txt
+-r requirements-demo.txt
+pandas>=2
+scipy>=1.11
+einops>=0.7            # AnyLoc (AnyLoc/DINO hubconf)
+fast-pytorch-kmeans>=0.2  # AnyLoc VLAD vocabulary
+psutil                 # imported by fast-pytorch-kmeans
+pytorch-lightning>=2.0 # serizba/salad VPRModel (kiến trúc CliqueMining)
+pytorch-metric-learning>=2.3  # serizba/salad utils.losses
